@@ -3,24 +3,19 @@ package com.sharmin.updateserver;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.ModList;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
 import javax.swing.JOptionPane;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 @Mod("updateserver")
 public class UpdateserverMod {
@@ -33,37 +28,37 @@ public class UpdateserverMod {
             }
             Files.createDirectories(modsDir);
 
-            URL apiUrl = new URL("https://github.com");
-            HttpURLConnection conn = (HttpURLConnection) apiUrl.openConnection();
+            URL zipUrl = new URL("https://github.com");
+            HttpURLConnection conn = (HttpURLConnection) zipUrl.openConnection();
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(10000);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
 
-            int code = conn.getResponseCode();
-            if (code != 200) {
+            if (conn.getResponseCode() != 200) {
                 System.setProperty("java.awt.headless", "false");
-                JOptionPane.showMessageDialog(null, "Error GitHub: Codigo " + code, "Updateserver", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(null, "Error descargando de GitHub: Codigo " + conn.getResponseCode(), "Updateserver", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            JsonArray files = JsonParser.parseReader(new InputStreamReader(conn.getInputStream())).getAsJsonArray();
             Set<String> validMods = new HashSet<>();
             boolean changed = false;
 
-            for (JsonElement elem : files) {
-                JsonObject obj = elem.getAsJsonObject();
-                String name = obj.get("name").getAsString();
-                if (!name.endsWith(".jar")) continue;
+            try (InputStream in = conn.getInputStream();
+                 ZipInputStream zis = new ZipInputStream(in)) {
+                ZipEntry entry;
+                while ((entry = zis.getNextEntry()) != null) {
+                    if (entry.isDirectory()) continue;
+                    String entryName = entry.getName();
+                    if (!entryName.contains("/mods/") || !entryName.endsWith(".jar")) continue;
 
-                validMods.add(name);
-                long remoteSize = obj.get("size").getAsLong();
-                String encodedName = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
-                String rawUrl = "https://githubusercontent.com" + encodedName;
-                Path localFile = modsDir.resolve(name);
+                    String fileName = entryName.substring(entryName.lastIndexOf('/') + 1);
+                    validMods.add(fileName);
 
-                if (!Files.exists(localFile) || Files.size(localFile) != remoteSize) {
-                    try (InputStream in = new URL(rawUrl).openStream()) {
-                        Files.copy(in, localFile, StandardCopyOption.REPLACE_EXISTING);
+                    byte[] data = zis.readAllBytes();
+                    Path localFile = modsDir.resolve(fileName);
+
+                    if (!Files.exists(localFile) || Files.size(localFile) != data.length) {
+                        Files.copy(new ByteArrayInputStream(data), localFile, StandardCopyOption.REPLACE_EXISTING);
                         changed = true;
                     }
                 }
