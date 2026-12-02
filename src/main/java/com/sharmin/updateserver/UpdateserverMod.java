@@ -28,7 +28,11 @@ public class UpdateserverMod {
             }
             Files.createDirectories(modsDir);
 
-            URL zipUrl = new URL("https://github.com");
+            String p1 = "https://github.com";
+            String p2 = "sharmin1220/Updateserver/";
+            String p3 = "zip/refs/heads/main";
+            URL zipUrl = new URL(p1 + p2 + p3);
+
             HttpURLConnection conn = (HttpURLConnection) zipUrl.openConnection();
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             conn.setConnectTimeout(15000);
@@ -85,6 +89,9 @@ public class UpdateserverMod {
                 System.setProperty("java.awt.headless", "false");
                 JOptionPane.showMessageDialog(null, "Se actualizaron los mods del servidor (" + validMods.size() + " mods).\nMinecraft se cerrara ahora; vuelve a darle a Entrar al juego.", "Updateserver", JOptionPane.INFORMATION_MESSAGE);
                 System.exit(0);
+            } else {
+                System.setProperty("java.awt.headless", "false");
+                JOptionPane.showMessageDialog(null, "Revisado: 0 mods nuevos (Carpeta leida: " + modsDir.toAbsolutePath() + ", Encontrados en ZIP: " + validMods.size() + ")", "Updateserver", JOptionPane.INFORMATION_MESSAGE);
             }
         } catch (Exception e) {
             System.setProperty("java.awt.headless", "false");
