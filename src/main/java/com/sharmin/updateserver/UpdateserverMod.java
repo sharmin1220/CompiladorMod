@@ -1,9 +1,7 @@
 package com.sharmin.updateserver;
 
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -23,10 +21,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 @Mod("updateserver")
-@Mod.EventBusSubscriber(modid = "updateserver", bus = Mod.EventBusSubscriber.Bus.MOD)
 public class UpdateserverMod {
-    @SubscribeEvent
-    public static void onClientSetup(FMLClientSetupEvent event) {
+    public UpdateserverMod() {
         try {
             Path jarPath = ModList.get().getModFileById("updateserver").getFile().getFilePath();
             Path modsDir = jarPath.getParent();
@@ -65,7 +61,10 @@ public class UpdateserverMod {
             try (Stream<Path> localFiles = Files.list(modsDir)) {
                 for (Path localFile : localFiles.toList()) {
                     String fileName = localFile.getFileName().toString();
-                    if (fileName.endsWith(".jar") && !fileName.toLowerCase().contains("updateserver") && !validMods.contains(fileName)) {
+                    if (fileName.endsWith(".jar")
+                            && !fileName.toLowerCase().contains("updateserver")
+                            && !fileName.toLowerCase().contains("tl_skin_cape")
+                            && !validMods.contains(fileName)) {
                         changed = true;
                         try {
                             Files.deleteIfExists(localFile);
