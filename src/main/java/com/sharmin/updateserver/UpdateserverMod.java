@@ -32,8 +32,7 @@ public class UpdateserverMod {
 
             URL apiUrl = new URL("https://github.com");
             HttpURLConnection conn = (HttpURLConnection) apiUrl.openConnection();
-            conn.setRequestProperty("User-Agent", "UpdateserverMod/1.0");
-            conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(10000);
 
