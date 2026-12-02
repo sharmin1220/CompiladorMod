@@ -1,0 +1,9 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="updateserver"
+version="1.0.0"
+displayName="Updateserver"
+description="Actualizador automatico de mods"
