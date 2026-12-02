@@ -13,6 +13,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -29,6 +31,7 @@ public class UpdateserverMod {
             if (modsDir == null || !Files.isDirectory(modsDir)) {
                 modsDir = Path.of(System.getProperty("user.dir"), "mods");
             }
+            Files.createDirectories(modsDir);
 
             URL apiUrl = new URL("https://github.com");
             HttpURLConnection conn = (HttpURLConnection) apiUrl.openConnection();
@@ -39,7 +42,7 @@ public class UpdateserverMod {
             int code = conn.getResponseCode();
             if (code != 200) {
                 System.setProperty("java.awt.headless", "false");
-                JOptionPane.showMessageDialog(null, "Error conectando a GitHub (Codigo " + code + ").\nVerifica que el repositorio Updateserver sea Publico y tenga la carpeta mods.", "Updateserver", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(null, "Error GitHub: Codigo " + code, "Updateserver", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
@@ -54,11 +57,12 @@ public class UpdateserverMod {
 
                 validMods.add(name);
                 long remoteSize = obj.get("size").getAsLong();
-                String downloadUrl = obj.get("download_url").getAsString();
+                String encodedName = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
+                String rawUrl = "https://githubusercontent.com" + encodedName;
                 Path localFile = modsDir.resolve(name);
 
                 if (!Files.exists(localFile) || Files.size(localFile) != remoteSize) {
-                    try (InputStream in = new URL(downloadUrl).openStream()) {
+                    try (InputStream in = new URL(rawUrl).openStream()) {
                         Files.copy(in, localFile, StandardCopyOption.REPLACE_EXISTING);
                         changed = true;
                     }
@@ -84,11 +88,12 @@ public class UpdateserverMod {
 
             if (changed) {
                 System.setProperty("java.awt.headless", "false");
-                JOptionPane.showMessageDialog(null, "Se actualizaron los mods del servidor.\nMinecraft se cerrara ahora; vuelve a darle a Entrar al juego.", "Updateserver", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(null, "Se actualizaron los mods del servidor (" + validMods.size() + " mods).\nMinecraft se cerrara ahora; vuelve a darle a Entrar al juego.", "Updateserver", JOptionPane.INFORMATION_MESSAGE);
                 System.exit(0);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            System.setProperty("java.awt.headless", "false");
+            JOptionPane.showMessageDialog(null, "Error en Updateserver:\n" + e.toString(), "Updateserver", JOptionPane.ERROR_MESSAGE);
         }
     }
 }
