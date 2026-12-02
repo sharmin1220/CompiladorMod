@@ -26,15 +26,23 @@ public class UpdateserverMod {
         try {
             Path jarPath = ModList.get().getModFileById("updateserver").getFile().getFilePath();
             Path modsDir = jarPath.getParent();
-            if (modsDir == null || !Files.isDirectory(modsDir)) return;
+            if (modsDir == null || !Files.isDirectory(modsDir)) {
+                modsDir = Path.of(System.getProperty("user.dir"), "mods");
+            }
 
             URL apiUrl = new URL("https://github.com");
             HttpURLConnection conn = (HttpURLConnection) apiUrl.openConnection();
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+            conn.setRequestProperty("User-Agent", "UpdateserverMod/1.0");
+            conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(10000);
 
-            if (conn.getResponseCode() != 200) return;
+            int code = conn.getResponseCode();
+            if (code != 200) {
+                System.setProperty("java.awt.headless", "false");
+                JOptionPane.showMessageDialog(null, "Error conectando a GitHub (Codigo " + code + ").\nVerifica que el repositorio Updateserver sea Publico y tenga la carpeta mods.", "Updateserver", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
 
             JsonArray files = JsonParser.parseReader(new InputStreamReader(conn.getInputStream())).getAsJsonArray();
             Set<String> validMods = new HashSet<>();
