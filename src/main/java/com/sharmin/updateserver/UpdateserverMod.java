@@ -2,7 +2,7 @@ package com.sharmin.updateserver;
 
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import com.google.gson.JsonArray;
@@ -28,18 +28,19 @@ public class UpdateserverMod {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         try {
+            Path jarPath = ModList.get().getModFileById("updateserver").getFile().getFilePath();
+            Path modsDir = jarPath.getParent();
+            if (modsDir == null || !Files.isDirectory(modsDir)) return;
+
             URL apiUrl = new URL("https://github.com");
             HttpURLConnection conn = (HttpURLConnection) apiUrl.openConnection();
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(8000);
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(10000);
 
             if (conn.getResponseCode() != 200) return;
 
             JsonArray files = JsonParser.parseReader(new InputStreamReader(conn.getInputStream())).getAsJsonArray();
-            Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
-            Files.createDirectories(modsDir);
-
             Set<String> validMods = new HashSet<>();
             boolean changed = false;
 
