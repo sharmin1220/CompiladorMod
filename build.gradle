@@ -1,14 +1,26 @@
-plugins {
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+buildscript {
+    repositories {
+        maven { url = 'https://minecraftforge.net' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '6.0.+', changing: true
+    }
 }
+
+apply plugin: 'net.minecraftforge.gradle'
 
 group = 'com.sharmin.updateserver'
 version = '1.0.0'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+java {
+    archivesBaseName = 'updateserver'
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
 
 minecraft {
     mappings channel: 'official', version: '1.20.1'
+    copyIdeResources = true
 }
 
 dependencies {
