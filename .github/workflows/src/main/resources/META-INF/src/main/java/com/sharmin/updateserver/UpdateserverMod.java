@@ -1,0 +1,87 @@
+package com.sharmin.updateserver;
+
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import javax.swing.JOptionPane;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Stream;
+
+@Mod("updateserver")
+@Mod.EventBusSubscriber(modid = "updateserver", bus = Mod.EventBusSubscriber.Bus.MOD)
+public class UpdateserverMod {
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        try {
+            URL apiUrl = new URL("https://github.com");
+            HttpURLConnection conn = (HttpURLConnection) apiUrl.openConnection();
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+
+            if (conn.getResponseCode() != 200) return;
+
+            JsonArray files = JsonParser.parseReader(new InputStreamReader(conn.getInputStream())).getAsJsonArray();
+            Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
+            Files.createDirectories(modsDir);
+
+            Set<String> validMods = new HashSet<>();
+            boolean changed = false;
+
+            for (JsonElement elem : files) {
+                JsonObject obj = elem.getAsJsonObject();
+                String name = obj.get("name").getAsString();
+                if (!name.endsWith(".jar")) continue;
+
+                validMods.add(name);
+                long remoteSize = obj.get("size").getAsLong();
+                String downloadUrl = obj.get("download_url").getAsString();
+                Path localFile = modsDir.resolve(name);
+
+                if (!Files.exists(localFile) || Files.size(localFile) != remoteSize) {
+                    try (InputStream in = new URL(downloadUrl).openStream()) {
+                        Files.copy(in, localFile, StandardCopyOption.REPLACE_EXISTING);
+                        changed = true;
+                    }
+                }
+            }
+
+            try (Stream<Path> localFiles = Files.list(modsDir)) {
+                for (Path localFile : localFiles.toList()) {
+                    String fileName = localFile.getFileName().toString();
+                    if (fileName.endsWith(".jar") && !fileName.toLowerCase().contains("updateserver") && !validMods.contains(fileName)) {
+                        changed = true;
+                        try {
+                            Files.deleteIfExists(localFile);
+                        } catch (Exception locked) {
+                            new ProcessBuilder("cmd", "/c", "timeout /t 3 >nul & del /f /q \"" + localFile.toAbsolutePath() + "\"").start();
+                        }
+                    }
+                }
+            }
+
+            if (changed) {
+                System.setProperty("java.awt.headless", "false");
+                JOptionPane.showMessageDialog(null, "Se actualizaron los mods del servidor.\nMinecraft se cerrara ahora; vuelve a darle a Entrar al juego.", "Updateserver", JOptionPane.INFORMATION_MESSAGE);
+                System.exit(0);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
